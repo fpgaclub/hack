@@ -1,0 +1,43 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Rust 1.94.0
+    runs-on: ubuntu-latest
+    env:
+      RUSTFLAGS: -C debuginfo=1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Setup Rust 1.94.0
+        run: |
+          rustup toolchain install 1.94.0 --profile minimal --component rustfmt --component clippy --component llvm-tools-preview
+          rustup default 1.94.0
+          cargo install cargo-llvm-cov --locked
+
+      - name: Run tests
+        run: cargo test --workspace --all-targets
+
+      - name: Run coverage
+        run: |
+          cargo llvm-cov --workspace --all-targets \
+            --ignore-filename-regex 'src/main.rs' \
+            --summary-only \
+            --fail-under-lines 95 \
+            --fail-under-functions 95 \
+            --fail-under-regions 95
+
+      - name: Run format
+        run: cargo fmt --all -- --check
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
