@@ -1,0 +1,333 @@
+// UART hex adder.
+// Input: variable-length uppercase hex, Enter, variable-length uppercase hex, Enter.
+// Output: A+B=CCCC\r\n where CCCC is the fixed-width wrapped 16-bit sum.
+
+(LOOP)
+    @0
+    D=A
+    @R0
+    M=D
+    @R1
+    M=D
+
+    // Read first operand until CR or LF.
+    @R0
+    D=A
+    @R15
+    M=D
+    @RET_READ1
+    D=A
+    @R14
+    M=D
+    @READ_HEX_NUMBER
+    0;JMP
+(RET_READ1)
+
+    @43
+    D=A
+    @R9
+    M=D
+    @RET_PLUS
+    D=A
+    @R14
+    M=D
+    @SEND_CHAR
+    0;JMP
+(RET_PLUS)
+
+    // Read second operand until CR or LF.
+    @R1
+    D=A
+    @R15
+    M=D
+    @RET_READ2
+    D=A
+    @R14
+    M=D
+    @READ_HEX_NUMBER
+    0;JMP
+(RET_READ2)
+
+    @61
+    D=A
+    @R9
+    M=D
+    @RET_EQ
+    D=A
+    @R14
+    M=D
+    @SEND_CHAR
+    0;JMP
+(RET_EQ)
+
+    // Compute wrapped 16-bit sum in R6.
+    @R0
+    D=M
+    @R1
+    D=D+M
+    @R6
+    M=D
+
+    // Output fixed-width 4-digit hex sum.
+    @4096
+    D=A
+    @R8
+    M=D
+    @RET_OUT3
+    D=A
+    @R14
+    M=D
+    @OUTPUT_HEX_DIGIT
+    0;JMP
+(RET_OUT3)
+    @256
+    D=A
+    @R8
+    M=D
+    @RET_OUT2
+    D=A
+    @R14
+    M=D
+    @OUTPUT_HEX_DIGIT
+    0;JMP
+(RET_OUT2)
+    @16
+    D=A
+    @R8
+    M=D
+    @RET_OUT1
+    D=A
+    @R14
+    M=D
+    @OUTPUT_HEX_DIGIT
+    0;JMP
+(RET_OUT1)
+    @1
+    D=A
+    @R8
+    M=D
+    @RET_OUT0
+    D=A
+    @R14
+    M=D
+    @OUTPUT_HEX_DIGIT
+    0;JMP
+(RET_OUT0)
+
+    @13
+    D=A
+    @R9
+    M=D
+    @RET_CR
+    D=A
+    @R14
+    M=D
+    @SEND_CHAR
+    0;JMP
+(RET_CR)
+    @10
+    D=A
+    @R9
+    M=D
+    @RET_LF
+    D=A
+    @R14
+    M=D
+    @SEND_CHAR
+    0;JMP
+(RET_LF)
+
+    @LOOP
+    0;JMP
+
+// Reads one or more uppercase hex digits into *R15 until CR/LF.
+// Leading CR/LF are skipped so CRLF line endings do not create an empty operand.
+(READ_HEX_NUMBER)
+    @0
+    D=A
+    @R12
+    M=D
+(READ_HEX_NUMBER_LOOP)
+    @UART_STATUS
+    D=M
+    @1
+    D=D&A
+    @READ_HEX_NUMBER_LOOP
+    D;JEQ
+    @KBD
+    D=M
+    @R2
+    M=D
+
+    @R2
+    D=M
+    @13
+    D=D-A
+    @READ_HEX_NUMBER_DELIM
+    D;JEQ
+    @R2
+    D=M
+    @10
+    D=D-A
+    @READ_HEX_NUMBER_DELIM
+    D;JEQ
+
+    @R2
+    D=M
+    @R9
+    M=D
+    @RET_ECHO_DIGIT
+    D=A
+    @R13
+    M=D
+    @SEND_CHAR_SUB
+    0;JMP
+(RET_ECHO_DIGIT)
+
+    @R2
+    D=M
+    @65
+    D=D-A
+    @HEX_ALPHA
+    D;JGE
+    @R2
+    D=M
+    @48
+    D=D-A
+    @R3
+    M=D
+    @ACCUM_HEX_DIGIT
+    0;JMP
+(HEX_ALPHA)
+    @R2
+    D=M
+    @55
+    D=D-A
+    @R3
+    M=D
+
+(ACCUM_HEX_DIGIT)
+    @R15
+    A=M
+    D=M
+    @R5
+    M=D
+    @R5
+    D=M
+    @R5
+    M=D+M
+    @R5
+    D=M
+    @R5
+    M=D+M
+    @R5
+    D=M
+    @R5
+    M=D+M
+    @R5
+    D=M
+    @R5
+    M=D+M
+    @R3
+    D=M
+    @R5
+    M=D+M
+    @R5
+    D=M
+    @R15
+    A=M
+    M=D
+    @1
+    D=A
+    @R12
+    M=D
+    @READ_HEX_NUMBER_LOOP
+    0;JMP
+
+(READ_HEX_NUMBER_DELIM)
+    @R12
+    D=M
+    @READ_HEX_NUMBER_LOOP
+    D;JEQ
+    @R14
+    A=M
+    0;JMP
+
+// Sends the ASCII char in R9.
+(SEND_CHAR)
+    @R14
+    D=M
+    @R13
+    M=D
+(SEND_CHAR_SUB)
+(WAIT_TX_READY)
+    @UART_STATUS
+    D=M
+    @2
+    D=D&A
+    @WAIT_TX_READY
+    D;JEQ
+    @R9
+    D=M
+    @UART_TX
+    M=D
+    @R13
+    A=M
+    0;JMP
+
+// Uses R6 as the remaining value and R8 as the place value.
+// Sends one uppercase hex digit and leaves the remainder in R6.
+(OUTPUT_HEX_DIGIT)
+    @0
+    D=A
+    @R7
+    M=D
+(OUT_SUB_LOOP)
+    @R6
+    D=M
+    @R8
+    D=D-M
+    @OUT_SUB_DONE
+    D;JLT
+    @R6
+    M=D
+    @R7
+    M=M+1
+    @OUT_SUB_LOOP
+    0;JMP
+(OUT_SUB_DONE)
+    @R7
+    D=M
+    @10
+    D=D-A
+    @OUT_ALPHA
+    D;JGE
+    @R7
+    D=M
+    @48
+    D=D+A
+    @R9
+    M=D
+    @RET_OUT_SEND
+    D=A
+    @R13
+    M=D
+    @SEND_CHAR_SUB
+    0;JMP
+(OUT_ALPHA)
+    @R7
+    D=M
+    @55
+    D=D+A
+    @R9
+    M=D
+    @RET_OUT_SEND
+    D=A
+    @R13
+    M=D
+    @SEND_CHAR_SUB
+    0;JMP
+(RET_OUT_SEND)
+    @R14
+    A=M
+    0;JMP

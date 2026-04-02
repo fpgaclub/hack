@@ -8,10 +8,13 @@ pub const LCL_ADDR: u16 = 1;
 pub const ARG_ADDR: u16 = 2;
 pub const THIS_ADDR: u16 = 3;
 pub const THAT_ADDR: u16 = 4;
-pub const SCREEN_ADDR: u16 = 16384;
-pub const KBD_ADDR: u16 = 24576;
+pub const SCREEN_ADDR: u16 = 0x4000;
+pub const KBD_ADDR: u16 = 0x6000;
+pub const UART_RX_ADDR: u16 = 0x6000;
+pub const UART_STATUS_ADDR: u16 = 0x6001;
+pub const UART_TX_ADDR: u16 = 0x6002;
 
-pub const PREDEFINED_SYMBOLS: [(&str, u16); 7] = [
+pub const PREDEFINED_SYMBOLS: [(&str, u16); 10] = [
     ("SP", SP_ADDR),
     ("LCL", LCL_ADDR),
     ("ARG", ARG_ADDR),
@@ -19,6 +22,9 @@ pub const PREDEFINED_SYMBOLS: [(&str, u16); 7] = [
     ("THAT", THAT_ADDR),
     ("SCREEN", SCREEN_ADDR),
     ("KBD", KBD_ADDR),
+    ("UART_RX", UART_RX_ADDR),
+    ("UART_STATUS", UART_STATUS_ADDR),
+    ("UART_TX", UART_TX_ADDR),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
